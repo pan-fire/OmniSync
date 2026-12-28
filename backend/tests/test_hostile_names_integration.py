@@ -255,8 +255,10 @@ async def test_names_equal_after_normalisation_are_reported_and_lose_nothing(env
         await run_keeps_local({nfd: "decomposed, edited"})
     on_remote = {n: (env.remote / n).read_text() for n in os.listdir(env.remote) if n.startswith("caf")}
     assert on_remote == {nfd: "decomposed, edited"}
-    # The composed file the user deleted is still in the remote's trash.
-    assert hashlib.blake2b(b"composed", digest_size=16).hexdigest() in trash(env.remote).values()
+    # The version the first run put on the remote is still in its trash. Which
+    # spelling that was depends on the order the file system lists them in.
+    (first,) = remote.values()
+    assert hashlib.blake2b(first.encode(), digest_size=16).hexdigest() in trash(env.remote).values()
     assert (await engine.preview_sync()).warnings == []
 
 
