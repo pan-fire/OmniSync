@@ -34,8 +34,8 @@ release notes.
 
 ### Security
 
-- **Next.js 16.4.5, certifi 2026.10.18 and rclone 1.76.1.** These fix
-  published advisories in the web UI's server, the certificate bundle and
+- **Next.js 16.4.5, certifi 2026.10.18, rclone 1.76.1 and Go 1.27.5.** These fix
+  published advisories in the web UI's server, the certificate bundle, `osync` and
   the Go libraries in rclone. OmniSync does not use the Next.js features the
   two critical advisories are about.
 
