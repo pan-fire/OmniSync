@@ -79,7 +79,9 @@
     "reconnect": {
       "button": "Reconnect",
       "buttonNamed": "Reconnect remote {{name}}",
-      "authFailed": "The sign-in of this remote has expired or was revoked. Reconnect it to sync again."
+      "authFailed": "The sign-in of this remote has expired or was revoked. Reconnect it to sync again.",
+      "noticeTitle": "The sign-in of {{name}} has ended",
+      "noticeBody": "Profiles that use this remote cannot sync until you sign in again. Two-way profiles then sync right away."
     },
     "import": {
       "button": "Import rclone.conf",
@@ -382,7 +384,7 @@
     "ownApp": {
       "title": "Your own OAuth app",
       "intro": "{{provider}} signs in with your own OAuth app: OmniSync ships no app of its own. Register one once, then enter its details below.",
-      "drive": "In the Google Cloud console: enable the Google Drive API, set up the OAuth consent screen (Testing, with your Google account as a test user) and create an OAuth client of type Web application. Enter its client ID and client secret.",
+      "drive": "In the Google Cloud console: enable the Google Drive API, set up the OAuth consent screen (External), publish the app under Audience and create an OAuth client of type Web application. Enter its client ID and client secret.",
       "dropbox": "In the Dropbox App Console: create an app with scoped access to the full Dropbox and tick the files and sharing permissions. Enter its App key; the App secret is optional.",
       "onedrive": "In the Azure portal: register an app for accounts in any organisational directory and personal Microsoft accounts, with a redirect URI of the platform Public client/native (mobile & desktop). Enter its Application (client) ID and leave the secret empty.",
       "redirectLabel": "Redirect URI to register with your app:",
@@ -403,7 +405,13 @@
       "intro": "Sign in again to renew the access of {{name}}. Only its sign-in is replaced; its settings and the profiles that use it stay as they are.",
       "keepApp": "Leave empty to keep the current app",
       "saving": "Saving the new sign-in...",
-      "done": "Remote reconnected!"
+      "done": "Remote reconnected!",
+      "changeApp": "Use a different OAuth app"
+    },
+    "googlePublish": {
+      "title": "Publish your Google app first",
+      "body": "While your app's publishing status is Testing, Google ends every sign-in after 7 days and syncing stops. Under Audience, click Publish app so that the status is In production, then sign in. For your own use the app needs no verification: when Google warns that it is unverified, choose Advanced and continue.",
+      "link": "Open the publishing status in the Google console"
     }
   },
   "common": {

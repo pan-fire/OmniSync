@@ -6,6 +6,7 @@ import html
 import logging
 import os
 import re
+from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
@@ -51,6 +52,9 @@ from backend.services.rclone import RESERVED_NAME_MESSAGE, RcloneService, is_res
 from backend.services.rclone_import import local_access_problems
 from backend.services.wizard_sessions import WizardSession, WizardSessionManager
 
+if TYPE_CHECKING:
+    from backend.services.sync_engine_manager import SyncEngineManager
+
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/wizard", tags=["wizard"])
@@ -95,6 +99,7 @@ def oauth_redirect_uri(req: Request) -> str:
 
 # Module-level references, set by main.py at startup
 _rclone_service: RcloneService | None = None
+_manager: SyncEngineManager | None = None
 _session_manager = WizardSessionManager()
 
 
@@ -102,6 +107,12 @@ def set_rclone_service(service: RcloneService) -> None:
     """Set the rclone service reference."""
     global _rclone_service
     _rclone_service = service
+
+
+def set_manager(manager: SyncEngineManager | None) -> None:
+    """Set the engine manager: a reconnect starts the syncs that waited for it."""
+    global _manager
+    _manager = manager
 
 
 def _get_rclone() -> RcloneService:
@@ -595,6 +606,11 @@ async def reconnect_remote(request: ReconnectRemoteRequest) -> dict[str, str]:
     remote_auth.clear_auth_failed(request.name)
     await _session_manager.cancel_session(session.session_id)
     logger.info("Reconnected remote '%s'", request.name)
+    waiting = remote_auth.release_holds() | {request.name}
+    if _manager is not None:
+        started = _manager.sync_after_reconnect(waiting)
+        if started:
+            logger.info("Syncing after the reconnect: %s", ", ".join(started))
     return {"detail": f"Remote '{request.name}' reconnected"}
 
 

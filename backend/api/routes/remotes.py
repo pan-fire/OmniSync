@@ -359,6 +359,7 @@ async def update_remote(name: str, request: UpdateRemoteRequest) -> dict[str, st
         raise api_error(500, "internal_error", f"Failed to update the remote. {SEE_LOG}")
     # New credentials: the old sign-in failure no longer applies.
     remote_auth.clear_auth_failed(name)
+    remote_auth.release_holds()
     return {"detail": f"Remote '{name}' updated"}
 
 

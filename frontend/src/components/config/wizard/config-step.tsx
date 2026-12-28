@@ -16,6 +16,7 @@ import { ExternalLink, Loader2, HelpCircle, ChevronDown, ChevronUp } from 'lucid
 import type { WizardState, WizardAction } from './remote-wizard';
 import { canAdvance } from './remote-wizard';
 import { ProviderFieldInput } from './provider-field-input';
+import { ApiError } from '@/types';
 import type { ProviderField } from '@/types';
 
 // Sign-in failures the server reports with a code (WizardSession.error_code)
@@ -35,6 +36,32 @@ export const OWN_APP_GUIDES: Record<string, { docs: string; hint: string }> = {
   dropbox:  { docs: `${REMOTES_GUIDE}#dropbox`, hint: 'wizard.ownApp.dropbox' },
   onedrive: { docs: `${REMOTES_GUIDE}#onedrive`, hint: 'wizard.ownApp.onedrive' },
 };
+
+// Where the publishing status of the user's Google app is set.
+const GOOGLE_AUDIENCE_URL = 'https://console.cloud.google.com/auth/audience';
+
+// The remote stores no app (or no secret) of its own to sign in with.
+const NEEDS_APP_CODES = ['oauth_client_id_required', 'oauth_client_secret_required'];
+
+/** Google ends the sign-ins of an app in Testing after 7 days: say so before the user signs in. */
+function GooglePublishHint () {
+  const { t } = useTranslation();
+  return (
+    <div className="space-y-1 rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm" data-testid="google-publish-hint">
+      <p className="font-medium">{t('wizard.googlePublish.title')}</p>
+      <p className="text-muted-foreground text-xs">{t('wizard.googlePublish.body')}</p>
+      <a
+        href={GOOGLE_AUDIENCE_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-primary inline-flex items-center gap-1 text-xs underline"
+      >
+        {t('wizard.googlePublish.link')}
+        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+      </a>
+    </div>
+  );
+}
 
 interface ConfigStepProps {
   state:    WizardState;
@@ -223,6 +250,10 @@ function OAuthFlow ({
   const reconnecting = state.mode === 'reconnect';
   const [authUrl, setAuthUrl] = useState<string | null>(null);
   const [showGuide, setShowGuide] = useState(false);
+  // A reconnect uses the app stored with the remote; its fields only show
+  // when the user wants another one or the remote has none.
+  const [changeApp, setChangeApp] = useState(false);
+  const showApp = !reconnecting || changeApp;
 
   // A new remote needs the app's client ID (and secret where the provider
   // requires one); a reconnect may keep the remote's stored app.
@@ -243,6 +274,7 @@ function OAuthFlow ({
       dispatch({ type: 'SET_SESSION', sessionId: result.session_id });
       setAuthUrl(result.auth_url);
     } catch (err) {
+      if (err instanceof ApiError && NEEDS_APP_CODES.includes(err.code ?? '')) setChangeApp(true);
       dispatch({
         type:  'SET_ERROR',
         error: err instanceof Error ? err.message : String(err),
@@ -314,9 +346,11 @@ function OAuthFlow ({
         </p>
       )}
 
-      {!state.sessionId && <OwnAppHint provider={provider} reconnecting={reconnecting} />}
+      {!state.sessionId && provider.id === 'drive' && <GooglePublishHint />}
 
-      {provider.fields.map((field) => (
+      {!state.sessionId && showApp && <OwnAppHint provider={provider} reconnecting={reconnecting} />}
+
+      {showApp && provider.fields.map((field) => (
         <ProviderFieldInput
           key={field.name}
           field={reconnecting ? { ...field, required: false } : field}
@@ -336,6 +370,12 @@ function OAuthFlow ({
             <Loader2 className="h-4 w-4 animate-spin" />
           )}
           {t('wizard.configStep.startAuth')}
+        </Button>
+      )}
+
+      {!showApp && !state.sessionId && (
+        <Button variant="link" size="sm" onClick={() => setChangeApp(true)}>
+          {t('wizard.reconnect.changeApp')}
         </Button>
       )}
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import type { WizardSessionStatus } from '@/types';
 
@@ -53,7 +53,10 @@ export function useCreateRemote () {
 
 /** Reconnect: stores the token of a completed session in the existing remote. */
 export function useReconnectRemote () {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: api.reconnectRemote,
+    // The remote's sign-in works again and its profiles start syncing.
+    onSuccess:  () => queryClient.invalidateQueries({ queryKey: ['remotes'], exact: true }),
   });
 }

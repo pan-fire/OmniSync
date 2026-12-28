@@ -26,6 +26,7 @@ import { BackupTargetForm } from '@/components/profiles/backup-target-form';
 import { SyncStatusCard } from '@/components/sync/sync-status-card';
 import { ProfileDiffPanel } from '@/components/sync/profile-diff-panel';
 import { useConfirmedSync } from '@/components/sync/sync-confirm-dialog';
+import { SignInNotice } from '@/components/remotes/sign-in-notice';
 import { LastErrorNotice } from '@/components/sync/last-error-notice';
 import { ResyncAction } from '@/components/sync/resync-action';
 import { StopSyncDialog } from '@/components/sync/stop-sync-dialog';
@@ -256,6 +257,8 @@ export default function ProfileDetailPage () {
           </div>
         )}
       </div>
+
+      <SignInNotice remoteName={profile.remote_dir.split(':', 1)[0]} />
 
       {!twoWay && <MirrorNotice profile={profile} />}
 

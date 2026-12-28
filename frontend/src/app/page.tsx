@@ -17,6 +17,7 @@ import { HealthIndicators } from '@/components/sync/health-indicators';
 import { PendingChangesBanner } from '@/components/sync/pending-changes-banner';
 import { IntervalsPausedBanner } from '@/components/sync/intervals-paused-banner';
 import { MirrorProfilesNotice } from '@/components/profiles/mirror-notice';
+import { SignInNotice } from '@/components/remotes/sign-in-notice';
 import { FirstRunChecklist } from '@/components/profiles/first-run-checklist';
 import { PageHelp } from '@/components/layout/page-help';
 import { PageHeader } from '@/components/layout/page-header';
@@ -78,6 +79,7 @@ export default function DashboardPage () {
         actions={<PageHelp pageKey="dashboard" />}
       />
       {noProfiles && <FirstRunChecklist />}
+      <SignInNotice />
       {/* Push/Pull/Check and the aggregate status mean nothing before the
           first profile: the checklist above says what to do instead. */}
       {!noProfiles && <SyncControls />}

@@ -151,6 +151,11 @@ class SyncEngineManager:
                 return engine
         raise ProfileNotFoundError(slug)
 
+    def sync_after_reconnect(self, remotes: set[str]) -> list[str]:
+        """Start the scheduled sync of the two-way profiles on ``remotes`` now; returns their slugs."""
+        return [slug for slug, engine in self.engines.items()
+                if engine.remote_name in remotes and engine.sync_soon()]
+
     def get_all_statuses(self) -> dict[str, object]:
         """Return slug → status mapping for all running engines."""
         return {slug: engine._state.to_status_response() for slug, engine in self.engines.items()}

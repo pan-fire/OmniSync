@@ -54,6 +54,7 @@ def wire_routes(services: RouteServices) -> None:
     remotes.set_db_factory(services.db_factory)
     browse.set_rclone_service(services.rclone)  # type: ignore[arg-type]
     wizard.set_rclone_service(services.rclone)  # type: ignore[arg-type]
+    wizard.set_manager(services.manager)
     logs.set_log_reader(services.log_reader)
     notifications.set_dispatcher(services.dispatcher)
     notifications.set_webpush_channel(services.webpush_channel)

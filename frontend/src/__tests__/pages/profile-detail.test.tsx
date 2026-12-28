@@ -63,6 +63,10 @@ vi.mock('@/hooks/use-profile-sync', () => ({
   useStopProfileSync:        mutation,
   useResumeProfileIntervals: mutation,
 }));
+vi.mock('@/hooks/use-remotes', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/hooks/use-remotes')>(),
+  useRemotes: () => ({ data: [] }),
+}));
 vi.mock('@/hooks/use-pause', () => ({ usePauseProfile: mutation }));
 vi.mock('@/components/profiles/trash-panel', () => ({ TrashPanel: () => <div data-testid="trash-panel" /> }));
 vi.mock('@/hooks/use-backups', () => ({

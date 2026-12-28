@@ -296,7 +296,7 @@
     "ownApp": {
       "title": "Ihre eigene OAuth-App",
       "intro": "{{provider}} meldet sich mit Ihrer eigenen OAuth-App an: OmniSync liefert keine eigene App mit. Registrieren Sie einmalig eine App und geben Sie unten ihre Daten ein.",
-      "drive": "In der Google Cloud Console: Aktivieren Sie die Google Drive API, richten Sie den OAuth-Zustimmungsbildschirm ein (Test, mit Ihrem Google-Konto als Testnutzer) und erstellen Sie einen OAuth-Client vom Typ Webanwendung. Geben Sie dessen Client-ID und Clientschlüssel ein.",
+      "drive": "In der Google Cloud Console: Aktivieren Sie die Google Drive API, richten Sie den OAuth-Zustimmungsbildschirm ein (Extern), veröffentlichen Sie die App unter „Zielgruppe“ und erstellen Sie einen OAuth-Client vom Typ Webanwendung. Geben Sie dessen Client-ID und Clientschlüssel ein.",
       "dropbox": "In der Dropbox App Console: Erstellen Sie eine App mit Scoped Access auf die ganze Dropbox und aktivieren Sie die Berechtigungen für Dateien und Freigaben. Geben Sie ihren App key ein; das App secret ist optional.",
       "onedrive": "Im Azure-Portal: Registrieren Sie eine App für Konten in beliebigen Organisationsverzeichnissen und persönliche Microsoft-Konten, mit einem Umleitungs-URI der Plattform „Öffentlicher Client/nativ (mobil und Desktop)“. Geben Sie ihre Anwendungs-ID (Client-ID) ein und lassen Sie den Schlüssel leer.",
       "redirectLabel": "Bei Ihrer App einzutragender Umleitungs-URI:",
@@ -317,7 +317,13 @@
       "intro": "Melden Sie sich erneut an, um den Zugriff von {{name}} zu erneuern. Nur die Anmeldung wird ersetzt; die Einstellungen und die Profile, die den Remote verwenden, bleiben unverändert.",
       "keepApp": "Leer lassen, um die bisherige App zu behalten",
       "saving": "Neue Anmeldung wird gespeichert...",
-      "done": "Remote neu verbunden!"
+      "done": "Remote neu verbunden!",
+      "changeApp": "Eine andere OAuth-App verwenden"
+    },
+    "googlePublish": {
+      "title": "Veröffentlichen Sie zuerst Ihre Google-App",
+      "body": "Solange Ihre App den Veröffentlichungsstatus „Test“ hat, beendet Google jede Anmeldung nach 7 Tagen und die Synchronisierung stoppt. Klicken Sie unter „Zielgruppe“ auf „App veröffentlichen“, sodass der Status „In Produktion“ lautet, und melden Sie sich dann an. Für den eigenen Gebrauch braucht die App keine Überprüfung: Wenn Google vor einer nicht überprüften App warnt, wählen Sie „Erweitert“ und fahren Sie fort.",
+      "link": "Veröffentlichungsstatus in der Google-Konsole öffnen"
     }
   },
   "common": {
@@ -837,7 +843,9 @@
     "reconnect": {
       "button": "Neu verbinden",
       "buttonNamed": "Remote {{name}} neu verbinden",
-      "authFailed": "Die Anmeldung dieses Remotes ist abgelaufen oder wurde widerrufen. Verbinden Sie ihn neu, um wieder zu synchronisieren."
+      "authFailed": "Die Anmeldung dieses Remotes ist abgelaufen oder wurde widerrufen. Verbinden Sie ihn neu, um wieder zu synchronisieren.",
+      "noticeTitle": "Die Anmeldung von {{name}} ist beendet",
+      "noticeBody": "Profile, die diesen Remote verwenden, können erst wieder synchronisieren, wenn Sie sich neu anmelden. Zwei-Wege-Profile synchronisieren danach sofort."
     },
     "import": {
       "button": "rclone.conf importieren",
