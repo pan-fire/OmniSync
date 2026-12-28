@@ -244,8 +244,20 @@ class TestBisyncCommand:
         assert argv[argv.index("--backup-dir2") + 1] == "r:docs/.omnisync-trash/t"
         # the profile's absolute --max-delete is applied by OmniSync, not passed on
         assert [argv[i + 1] for i, a in enumerate(argv) if a == "--max-delete"] == ["100"]
+        assert "--fast-list" in argv
         assert argv[argv.index("--bwlimit") + 1] == "1M"
         assert after_double_dash(argv) == ["/data/docs", "r:docs"]
+
+    async def test_the_profile_can_turn_fast_list_off(self, fake: FakeRclone) -> None:
+        await fake.service().bisync("/a", "r:a", workdir="/wd", filters_file="/wd/f", recorder=BisyncRecorder(),
+                                    rclone_args=["--fast-list=false"], max_delete_percent=3)
+        await fake.service().sync("/a", "r:a", SyncDirection.PUSH, rclone_args=["--fast-list=false"])
+        await fake.service().sync("/a", "r:a", SyncDirection.PUSH)
+        off_two_way, off, on = fake.calls
+        assert [a for a in off_two_way if a.startswith("--fast-list")] == ["--fast-list=false"]
+        assert off_two_way[off_two_way.index("--max-delete") + 1] == "3"
+        assert [a for a in off if a.startswith("--fast-list")] == ["--fast-list=false"]
+        assert "--fast-list" in on
 
     async def test_exclude_patterns_go_into_an_exclude_file(self, fake: FakeRclone) -> None:
         """rclone applies --exclude-from patterns before the filters file, and

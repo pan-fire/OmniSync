@@ -8,7 +8,7 @@ from collections import deque
 from backend.exceptions import RcloneError
 from backend.services.rclone.common import CHECK_TIMEOUT, TRASH_FILTER, logger
 from backend.services.rclone.errors import _is_auth_error, _is_rate_limit_error, readable_stderr, redact_secrets
-from backend.services.rclone.process import RcloneBase
+from backend.services.rclone.process import RcloneBase, with_fast_list
 
 _CHECK_ERRORS_RE = re.compile(r"(\d+) errors while checking")
 _CHECK_DIFFERENCES_RE = re.compile(r"(\d+) differences found")
@@ -127,7 +127,7 @@ class CheckMixin(RcloneBase):
         cmd = self._build_command(
             ["check", "--combined", "-"],
             rclone_filter=[TRASH_FILTER, *(rclone_filter or [])],
-            rclone_args=rclone_args,
+            rclone_args=with_fast_list(rclone_args),
             positional=[local_dir, remote_dir],
         )
         parsed = CheckOutput()

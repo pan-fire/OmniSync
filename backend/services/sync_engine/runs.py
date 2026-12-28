@@ -76,16 +76,19 @@ class RunsMixin(ReportingMixin):
         return await self._exclusive(lambda: self._run_sync(SyncDirection.PULL), automatic,
                                      defer_as="pull" if automatic else None)
 
-    async def two_way_sync(self, automatic: bool = False) -> int | None:
+    async def two_way_sync(self, automatic: bool = False, watched: set[str] | None = None) -> int | None:
         """Run a two-way sync (rclone bisync) now; return the job ID.
 
         Two-way profiles only. The first run for a pair of folders is a
         resync (the union); a run that needs a resync for another reason
         records the job as failed, pauses the profile and waits for resync().
-        ``automatic``: see push().
+        ``automatic``: see push(). ``watched``: the local paths the watcher
+        saw change; the run is skipped (None) when none of them needs it.
         """
-        return await self._exclusive(lambda: self._run_two_way(explicit_resync=False), automatic,
-                                     defer_as="two_way" if automatic else None)
+        def operation() -> Awaitable[int | None]:
+            return self._sync_watched(watched) if watched else self._run_two_way(explicit_resync=False)
+
+        return await self._exclusive(operation, automatic, defer_as="two_way" if automatic else None)
 
     async def resync(self) -> int:
         """Run a confirmed two-way resync: the union of both sides; return the job ID.
@@ -103,13 +106,28 @@ class RunsMixin(ReportingMixin):
             # A mirror's push is always tried, as only the push carries it.
             if self._sign_in_hold():
                 return None
-            return await self.two_way_sync(automatic=True)
+            with self._debounce_lock:
+                watched, self._watched = self._watched, set()
+            return await self.two_way_sync(automatic=True, watched=watched)
         job_id = await self.push(automatic=True)
         if job_id is None and "push" not in self._deferred:
             # Paused meanwhile: the change is still not pushed. (Held back
             # by the sync window instead, it is pushed when the window opens.)
             self._paused_edits += 1
         return job_id
+
+    async def _sync_watched(self, paths: set[str]) -> int | None:
+        """A two-way sync for these changed local paths; None when none of them needs one."""
+        try:
+            needed = await self._unsynced(paths)
+        except Exception:  # only saves work: in doubt, sync
+            logger.warning("Profile '%s': could not check the changed files", self._profile.slug, exc_info=True)
+            needed = True
+        if not needed:
+            logger.info("Profile '%s': no sync needed, the changed files are as last synced or excluded",
+                        self._profile.slug)
+            return None
+        return await self._run_two_way(explicit_resync=False)
 
     def window_open(self) -> bool:
         """Whether automatic syncs may run now (the profile's sync window)."""

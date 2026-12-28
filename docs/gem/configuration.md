@@ -147,8 +147,18 @@ below 1. Use the profile's filters instead, e.g. `+ /Docs/**` then
 `--max-delete N` replaces OmniSync's default limit of 50 deleted files per
 sync for this profile (`-1` means no limit). A push or pull stops once it
 reaches the limit; its retries share the limit with the attempts before. A two-way sync applies it to each side and checks it
-with a dry run before anything changes: a sync that would delete more files
-on one side does not start and pauses the profile.
+before anything changes: a sync that would delete more files on one side
+stops there and pauses the profile.
+
+OmniSync passes `--fast-list` by default: a cloud folder is then listed with
+a few requests instead of one per folder, which matters most on Google Drive.
+It uses a little more memory. `--fast-list=false` turns it off for a profile.
+
+**A two-way sync takes long although little changed?** Every sync compares
+the whole folder, so its duration depends on the number of folders and files.
+Exclude what need not be synced: files an app rewrites all the time also start
+a sync each time. For an Obsidian vault, for example, add the filter rule
+`- .obsidian/workspace*.json` (the open tabs and window layout).
 
 ### Bandwidth limit
 Limits how fast this profile's syncs transfer (rclone's `--bwlimit`).

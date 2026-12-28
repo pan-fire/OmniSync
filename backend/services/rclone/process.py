@@ -148,6 +148,21 @@ def process_env(cmd: list[str]) -> dict[str, str] | None:
     return {**os.environ, **extra} if extra else None
 
 
+def with_fast_list(rclone_args: list[str] | None) -> list[str]:
+    """``rclone_args`` with ``--fast-list``, unless the profile sets that flag itself (``--fast-list=false``).
+
+    sync, check and bisync otherwise list a remote folder by folder, one
+    request each (march.makeListDir in rclone 1.76; bisync's documentation
+    says it uses --fast-list by default, but it does not). Google Drive
+    allows about ten requests a second, so a tree of 600 folders took a
+    minute per listing. Backends without a recursive listing ignore it.
+    """
+    args = list(rclone_args or [])
+    if any(a == "--fast-list" or a.startswith("--fast-list=") for a in args):
+        return args
+    return ["--fast-list", *args]
+
+
 class RcloneBase:
     """The state and the process handling RcloneService's parts share.
 
