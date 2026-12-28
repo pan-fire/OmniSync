@@ -212,7 +212,10 @@ class ReportingMixin(EngineBase):
             elif event_type == "auth_error" or (
                 event_type in ("sync_failed", "startup_failure") and ne.classify_failure_text(error) == "auth"
             ):
-                remote_auth.mark_auth_failed(remote)
+                if remote_auth.sign_in_ended(error):
+                    remote_auth.mark_sign_in_ended(remote)
+                else:
+                    remote_auth.mark_auth_failed(remote)
         except Exception:
             logger.debug("Could not record the remote's sign-in state", exc_info=True)
 

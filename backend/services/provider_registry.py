@@ -93,13 +93,14 @@ PROVIDERS: dict[str, ProviderInfo] = {
             _OWN_APP.format(name="Google Drive", fields="client ID and client secret")
             + "1. In https://console.cloud.google.com create a project (or select one)\n"
             "2. APIs & Services > Library: enable the Google Drive API\n"
-            "3. OAuth consent screen: user type External, publishing status Testing, and add "
-            "your own Google account as a test user\n"
+            "3. OAuth consent screen: user type External; then Audience > Publish app, so "
+            "that the publishing status is In production (your own use needs no verification)\n"
             "4. Credentials > Create credentials > OAuth client ID, type Web application\n"
             f"5. Authorized redirect URI: {_CALLBACK_URI}\n"
             "6. Copy the Client ID and Client Secret here\n"
-            "In Testing mode Google ends the sign-in after 7 days: reconnect the remote then, "
-            "or publish the app (see the guide)."
+            "Do not leave the app in Testing: Google then ends every sign-in after 7 days and "
+            "syncing stops. At the sign-in Google says it has not verified the app: it is your "
+            "own, continue with Advanced."
         ),
     ),
     "dropbox": ProviderInfo(

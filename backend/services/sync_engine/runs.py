@@ -5,11 +5,12 @@ from __future__ import annotations
 import asyncio
 import os
 from collections.abc import Awaitable, Callable
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Literal, TypeVar, overload
 
 from backend.api.schemas import SyncDirection
 from backend.exceptions import SyncBusyError
+from backend.services import remote_auth
 from backend.services.sync_window import next_window_start, window_open
 from backend.services.sync_engine.common import STOPPED_BY_USER, logger
 from backend.services.sync_engine.lock import is_busy
@@ -98,6 +99,10 @@ class RunsMixin(ReportingMixin):
     async def _auto_sync(self) -> int | None:
         """What the file watcher runs: a two-way sync, or a push (mirror)."""
         if self._profile.two_way:
+            # Skipping loses nothing: the next two-way sync finds the change.
+            # A mirror's push is always tried, as only the push carries it.
+            if self._sign_in_hold():
+                return None
             return await self.two_way_sync(automatic=True)
         job_id = await self.push(automatic=True)
         if job_id is None and "push" not in self._deferred:
@@ -132,7 +137,38 @@ class RunsMixin(ReportingMixin):
 
     async def _scheduled_sync(self) -> int | None:
         """What the interval runs: a two-way sync, or a pull (mirror)."""
+        if self._sign_in_hold():
+            return None
         return await (self.two_way_sync if self._profile.two_way else self.pull)(automatic=True)
+
+    @property
+    def remote_name(self) -> str:
+        """The rclone remote the profile syncs with (the part before the colon)."""
+        return (self._profile.remote_dir or "").split(":", 1)[0]
+
+    def _sign_in_hold(self) -> bool:
+        """Whether this automatic run is skipped because the remote's sign-in has ended (remote_auth)."""
+        if not remote_auth.hold_automatic_sync(self.remote_name):
+            return False
+        logger.debug("Profile '%s': automatic sync skipped, the sign-in of '%s' has ended",
+                     self._profile.slug, self.remote_name)
+        return True
+
+    def sync_soon(self) -> bool:
+        """Run the scheduled two-way sync now instead of at its next interval; False if it does not apply.
+
+        For a remote that was just reconnected. It is the ordinary scheduled
+        run, with every safety check and the sync window. A paused profile
+        stays paused, and a mirror waits for its interval: its pull would
+        overwrite local changes made while the remote could not be reached.
+        """
+        if not self._profile.two_way or self._state.auto_paused or self._scheduler is None:
+            return False
+        job = self._scheduler.get_job("periodic_pull")
+        if job is None:
+            return False
+        job.modify(next_run_time=datetime.now(timezone.utc))
+        return True
 
     async def launch(self, direction: SyncDirection, resync: bool = False) -> SyncLaunch:
         """Start a push, pull, two-way sync or (``resync``) resync in the background.
