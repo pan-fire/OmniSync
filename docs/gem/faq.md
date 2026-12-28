@@ -29,8 +29,15 @@ permission, or a token unused for months). Click **Reconnect** on the
 remote's card (the card is marked when a test, health check or sync was
 refused) and sign in again; only the token is replaced, so profiles and
 backups that use the remote keep working. In the TUI: `a` on the Remotes
-view. A Google Drive app in *Testing* mode ends its sign-ins after 7 days;
-publish the app to avoid that (see [Cloud Remotes](remotes.md#google-drive)).
+view. The Dashboard and the profile's page show the same **Reconnect**
+button. If a Google Drive sign-in ends every 7 days, your Google app is in
+*Testing* mode: publish it once, then reconnect (see
+[Cloud Remotes](remotes.md#google-drive)).
+
+While a sign-in has ended, OmniSync tries the automatic syncs of that
+remote once an hour instead of at every interval. After **Reconnect**,
+two-way profiles sync right away; mirror profiles wait for their next
+interval.
 
 ### Why do I need my own OAuth app?
 OmniSync ships no OAuth client IDs or secrets of its own, rclone's

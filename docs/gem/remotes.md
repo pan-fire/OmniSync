@@ -57,9 +57,10 @@ You need a Google account; the Google Cloud project is free.
    Platform**) and click **Get started**: an app name such as `OmniSync`,
    your email as the support address, audience **External**, your email as
    the contact. Create it.
-4. **Audience**: leave the publishing status at **Testing** and, under
-   **Test users**, add your own Google account (every account that will
-   sign in must be listed).
+4. **Audience**: click **Publish app**, so that the publishing status is
+   **In production**. Do this before you sign in: Google ends every sign-in
+   of an app in *Testing* after 7 days, and syncing then stops each week.
+   For your own use the app does not need Google's verification.
 5. **Clients** (or **Credentials** > **Create credentials** > **OAuth client
    ID**): application type **Web application**, any name. Under
    **Authorized redirect URIs** add the redirect URI the wizard shows.
@@ -69,16 +70,22 @@ You need a Google account; the Google Cloud project is free.
 6. Copy the **Client ID** and the **Client secret** right away (Google may
    show the secret only once; download the JSON if offered).
 7. In OmniSync: **Remotes** > **Setup Wizard** > **Google Drive**. Enter
-   both, click **Start authorization** and allow access. While the app is
-   unpublished Google warns that it is unverified or in testing: continue,
-   it is your own app.
+   both, click **Start authorization** and allow access. Google says it
+   "hasn't verified this app": it is your own, so continue with
+   **Advanced** > **Go to ...**.
 
-**Testing mode lasts 7 days per sign-in.** Google ends the sign-ins of an
-app in *Testing* after 7 days, and the remote then fails with
-`invalid_grant`: **Reconnect** it. To avoid that, publish the app
-(**Audience** > **Publish app**, status *In production*). For your own use
-the app does not need Google's verification; the sign-in shows "Google
-hasn't verified this app", where **Advanced** > **Go to ...** continues.
+**Does the sign-in end every week?** Then the app is still in *Testing*,
+and the remote fails with `invalid_grant`. Publish it once (step 4), then
+click **Reconnect** on the remote and sign in again: a sign-in made while
+the app was in Testing still ends. You need no new client ID or secret.
+
+**Personal mode, an alternative for a new project.** Google also offers
+[Personal mode](https://console.cloud.google.com/auth/overview/personal)
+projects, which only the account that created them can sign in to, with no
+7-day limit and no warning about an unverified app. An existing project
+cannot be switched to it. We have not tested it with OmniSync, and Google's
+help does not say whether it covers full Google Drive access; if Google
+refuses the sign-in, use the steps above.
 
 A *Desktop app* client works as well (its secret is required too), but a
 *Web application* client is the one that lists redirect URIs.

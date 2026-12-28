@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { I18nProvider } from '@/i18n';
 import { RemoteCard } from '@/components/remotes/remote-card';
 import { RemoteImportDialog } from '@/components/remotes/remote-import-dialog';
+import { SignInNotice } from '@/components/remotes/sign-in-notice';
 import { RemoteWizard } from '@/components/config/wizard/remote-wizard';
 import { stubBackend } from '../helpers/fake-backend';
 import type { Provider, Remote } from '@/types';
@@ -215,14 +216,79 @@ describe('Wizard reconnect mode', () => {
     render(<RemoteWizard open onOpenChange={() => {}} reconnect={{ name: 'gdrive', providerId: 'drive' }} />, { wrapper });
 
     expect(screen.getByText('Reconnect gdrive')).toBeInTheDocument();
-    // Empty app fields keep the remote's stored app.
-    expect(await screen.findByText(/leave the fields empty to keep the app/i)).toBeInTheDocument();
+    // The remote's stored app is used: no fields to fill in, and the 7-day trap is named first.
+    expect(await screen.findByTestId('google-publish-hint')).toHaveTextContent(/after 7 days/);
+    expect(screen.queryByLabelText(/Client ID/)).not.toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'Start authorization' }));
     await waitFor(() => expect(sent[0]).toEqual({ provider_id: 'drive', remote_name: 'gdrive' }));
 
     await screen.findByText('Remote reconnected!');
     expect(sent[1]).toEqual({ name: 'gdrive', session_id: 's1' });
     expect(requests).not.toContain('POST /wizard/create');
+  });
+});
+
+describe('Wizard reconnect: the OAuth app', () => {
+  const REDIRECT = { redirect_uri: 'http://localhost:3000/api/wizard/oauth/callback' };
+
+  it('shows the app fields when the user wants another app', async () => {
+    stubBackend({ 'GET /wizard/providers': [DRIVE], 'GET /wizard/oauth/redirect-uri': REDIRECT });
+    const user = userEvent.setup();
+    render(<RemoteWizard open onOpenChange={() => {}} reconnect={{ name: 'gdrive', providerId: 'drive' }} />, { wrapper });
+    await user.click(await screen.findByRole('button', { name: 'Use a different OAuth app' }));
+    expect(screen.getByLabelText(/Client ID/)).toBeInTheDocument();
+    expect(screen.getByText(/leave the fields empty to keep the app/i)).toBeInTheDocument();
+  });
+
+  it('asks for the app when the remote has none', async () => {
+    const { fetchMock } = stubBackend({ 'GET /wizard/providers': [DRIVE], 'GET /wizard/oauth/redirect-uri': REDIRECT });
+    const answer = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input, init) => String(input).endsWith('/wizard/authorize')
+      ? new Response(JSON.stringify({ detail: 'needs your own OAuth app', code: 'oauth_client_id_required', details: {} }), { status: 422 })
+      : answer(input, init));
+    const user = userEvent.setup();
+    render(<RemoteWizard open onOpenChange={() => {}} reconnect={{ name: 'gdrive', providerId: 'drive' }} />, { wrapper });
+    await user.click(await screen.findByRole('button', { name: 'Start authorization' }));
+    expect(await screen.findByLabelText(/Client ID/)).toBeInTheDocument();
+    expect(screen.getByText('needs your own OAuth app')).toBeInTheDocument();
+  });
+});
+
+describe('SignInNotice', () => {
+  const gdrive: Remote = {
+    name: 'gdrive', type: 'drive', last_verified: null, provider_id: 'drive', reconnectable: true, auth_error: true,
+  };
+
+  it('offers to reconnect a remote whose sign-in ended, and keeps the wizard open once it works', async () => {
+    let expired = true;
+    stubBackend({
+      'GET /remotes':                   () => [{ ...gdrive, auth_error: expired }],
+      'GET /wizard/providers':          [DRIVE],
+      'GET /wizard/oauth/redirect-uri': { redirect_uri: 'http://localhost:3000/api/wizard/oauth/callback' },
+      'POST /wizard/authorize':         { session_id: 's1', auth_url: 'https://accounts.example/auth', redirect_uri: 'x' },
+      'GET /wizard/sessions/s1':        { session_id: 's1', status: 'completed', auth_url: null, error: null },
+      'POST /wizard/reconnect':         () => {
+        expired = false;
+        return { detail: 'ok' };
+      },
+      'POST /wizard/test': { success: true, error: null },
+    });
+    const user = userEvent.setup();
+    render(<SignInNotice />, { wrapper });
+    const notice = await screen.findByTestId('sign-in-notice-gdrive');
+    expect(notice).toHaveTextContent('The sign-in of gdrive has ended');
+    await user.click(within(notice).getByRole('button', { name: 'Reconnect' }));
+    await user.click(await screen.findByRole('button', { name: 'Start authorization' }));
+    await screen.findByText('Remote reconnected!');
+    await waitFor(() => expect(screen.queryByTestId('sign-in-notice-gdrive')).not.toBeInTheDocument());
+    expect(screen.getByText('Remote reconnected!')).toBeInTheDocument();
+  });
+
+  it('shows nothing for working remotes or for another remote', async () => {
+    const { requests } = stubBackend({ 'GET /remotes': [gdrive, { ...gdrive, name: 'other', auth_error: false }] });
+    render(<SignInNotice remoteName="other" />, { wrapper });
+    await waitFor(() => expect(requests).toContain('GET /remotes'));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
 

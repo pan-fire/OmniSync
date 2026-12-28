@@ -12,6 +12,33 @@ release notes.
 
 ## [Unreleased]
 
+### Added
+
+- **Reconnect where you notice the problem.** When a cloud sign-in has
+  ended, the Dashboard and the profile's page say so with a **Reconnect**
+  button, not only the Remotes page.
+
+### Changed
+
+- **Google Drive setup no longer leads to a sign-in that ends every week.**
+  The guide and the wizard told you to leave your Google app in *Testing*,
+  where Google ends every sign-in after 7 days. They now have you publish
+  the app first. If yours is in Testing: click **Publish app** under
+  **Audience** in the Google console once, then **Reconnect** the remote.
+- **Reconnect needs no client ID or secret.** It uses the OAuth app stored
+  with the remote and shows the fields only if you want another app.
+- **Two-way profiles sync right after a reconnect** instead of waiting for
+  their next interval. Paused profiles stay paused.
+- **An ended sign-in is tried once an hour**, not at every interval, so it no
+  longer fills the job history, the log and your notifications.
+
+### Security
+
+- **Next.js 16.4.5, certifi 2026.10.18 and rclone 1.76.1.** These fix
+  published advisories in the web UI's server, the certificate bundle and
+  the Go libraries in rclone. OmniSync does not use the Next.js features the
+  two critical advisories are about.
+
 ## [0.14.0] - 2026-10-12
 
 ### Breaking changes and upgrade notes
