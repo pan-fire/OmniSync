@@ -23,6 +23,10 @@ from backend.services.sync_engine.safety import SafetyMixin
 from backend.services.sync_engine.selective import SelectiveMixin
 from backend.services.sync_engine.trash import TrashMixin
 from backend.services.sync_engine.two_way import TwoWayMixin
+from backend.services.sync_engine.watched import WatchedMixin
+
+# More changed paths than this are not checked one by one (see WatchedMixin).
+MAX_WATCHED = 2000
 
 
 class SyncEngine(
@@ -33,7 +37,7 @@ class SyncEngine(
     SelectiveMixin,
     ConflictsMixin,
     MirrorMixin,
-    TwoWayMixin,
+    TwoWayMixin, WatchedMixin,
     TrashMixin,
     ReportingMixin,
 ):
@@ -293,13 +297,18 @@ class SyncEngine(
             return
 
         logger.info("File change detected: %s (type=%s)", event_path, getattr(event, "event_type", "unknown"))
-        self._arm_debounced_push()
+        self._arm_debounced_push(
+            [os.fsdecode(p) for p in (getattr(event, "src_path", ""), getattr(event, "dest_path", "")) if p])
 
-    def _arm_debounced_push(self) -> None:
-        """(Re)start the debounce timer that fires a push."""
+    def _arm_debounced_push(self, paths: list[str] | None = None) -> None:
+        """(Re)start the debounce timer that fires a push. ``paths``: what changed, if known."""
         delay = self._profile.debounce_seconds
 
         with self._debounce_lock:
+            if paths is None or self._watched is None or len(self._watched) >= MAX_WATCHED:
+                self._watched = None
+            else:
+                self._watched.update(paths)
             if self._debounce_timer is not None:
                 self._debounce_timer.cancel()
 

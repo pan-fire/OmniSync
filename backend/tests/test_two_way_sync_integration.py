@@ -909,11 +909,11 @@ async def test_short_names_are_defined_only_in_the_environment(env, monkeypatch)
     monkeypatch.setattr(asyncio, "create_subprocess_exec", recording)
     engine = await synced(env, {"a.txt": "A", "b.txt": "B"})
     (env.remote / "a.txt").unlink()
-    await engine.two_way_sync()  # the delete limit's dry run, then the run
+    await engine.two_way_sync()  # stopped by the delete guard, counted (dry run), then run
     assert (await env.last_job()).status == "completed"
 
     bisyncs = [(cmd, proc_env) for cmd, proc_env in calls if "bisync" in cmd]
-    assert len(bisyncs) == 3 and sum("--dry-run" in cmd for cmd, _ in bisyncs) == 1
+    assert len(bisyncs) == 4 and sum("--dry-run" in cmd for cmd, _ in bisyncs) == 1
     pid = env.profile_id
     for cmd, proc_env in bisyncs:
         # The command line names the short roots, never the real folders.

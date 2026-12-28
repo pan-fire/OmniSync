@@ -164,7 +164,7 @@ async def test_an_automatic_retry_stops_once_syncing_is_paused(tmp_path, bisync_
 
 
 async def test_an_unreadable_listing_does_not_skip_the_delete_check(tmp_path, bisync_dir, test_db_factory):
-    """If the file count of the last listing is unknown, the dry run must count the deletions."""
+    """If the file count of the last listing is unknown, bisync itself must stop at any deletion."""
     rclone = marked_remote()
     rclone.bisync = AsyncMock()
     engine = await make_engine(tmp_path, test_db_factory, rclone)
@@ -174,8 +174,8 @@ async def test_an_unreadable_listing_does_not_skip_the_delete_check(tmp_path, bi
     assert engine._listed_files() is None
     await engine.two_way_sync()
 
-    dry, real = rclone.bisync.await_args_list
-    assert dry.kwargs.get("dry_run") is True and not real.kwargs.get("dry_run")
+    (run,) = rclone.bisync.await_args_list
+    assert run.kwargs["max_delete_percent"] == 0
 
 
 def test_half_a_set_of_failed_listings_is_not_restored(tmp_path, bisync_dir):

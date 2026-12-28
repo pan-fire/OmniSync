@@ -218,6 +218,34 @@ class TwoWayMixin(PartialsMixin):
                 return None
         return most
 
+    def _delete_guard_percent(self) -> int:
+        """The bisync --max-delete percentage that never lets more than the delete limit through.
+
+        bisync aborts, before it changes anything, when one side lost more
+        than this share of what its last listing holds (files and folders).
+        Rounded down, and taken from the largest listing bisync may start
+        from (--recover can use an older one), it is at or below the
+        absolute limit on both sides. 0, any deletion aborts, when a
+        listing cannot be read or the limit is under 1 %; 100, no guard,
+        when no side's last listing holds more files than the limit.
+        """
+        limit = self.max_delete
+        if limit is None:
+            return 100
+        files = self._listed_files()
+        entries = 0
+        for path in [*self._workdir_files("*.path1.lst*"), *self._workdir_files("*.path2.lst*")]:
+            try:
+                with open(path, encoding="utf-8", errors="replace") as fh:
+                    entries = max(entries, sum(1 for line in fh if line.strip() and not line.startswith("#")))
+            except OSError:
+                return 0
+        if files is None:
+            return 0
+        if files <= limit:
+            return 100  # no side has more files to lose than the limit
+        return min(100, limit * 100 // entries)
+
     def _keep_listings_after_stop(self) -> None:
         """After a run OmniSync itself stopped: keep bisync's last good listings.
 
@@ -390,13 +418,40 @@ class TwoWayMixin(PartialsMixin):
         """One bisync step with the profile's retries; False once the failure is recorded.
 
         ``link_excludes``: the exclude patterns that leave local links alone.
+
+        Every listing of a cloud folder takes time, so the delete limit is
+        checked by the run itself: bisync gets it as a percentage that is
+        never above it (_delete_guard_percent) and aborts before changing
+        anything. Only then a dry run counts the deletions exactly; within
+        the limit, the run is repeated without the percentage.
         """
+        async def run(max_delete_percent: int) -> None:
+            await self._rclone.bisync(
+                self._profile.local_dir, self._profile.remote_dir,
+                workdir=self._workdir,
+                filters_file=os.path.join(self._workdir, BISYNC_FILTERS_FILE),
+                recorder=recorder, rclone_args=self._transfer_args,
+                backup_dirs=self._backup_dirs(), resync=resync,
+                short_names=self.profile_id if short else None, exclude_patterns=link_excludes,
+                max_delete_percent=max_delete_percent,
+            )
+
         max_retries = self._profile.max_retries
         last_error: Exception | None = None
         for attempt in range(1, max_retries + 1):
             failed = recorder
             try:
-                if not resync:
+                # Worked out again for every attempt: a failed one may have changed the listings.
+                guard = 100 if resync else self._delete_guard_percent()
+                if guard < 100:
+                    recorder.on_applying = self._changing_files
+                    try:
+                        await run(guard)
+                        return True
+                    except RcloneError:
+                        if not recorder.too_many_deletes:
+                            raise
+                    recorder.forget_delete_abort()
                     probe = BisyncRecorder(max_rows=0)
                     failed = probe
                     refusal = await self._two_way_delete_refusal(probe, short, link_excludes)
@@ -405,14 +460,7 @@ class TwoWayMixin(PartialsMixin):
                         return False
                     failed = recorder
                 self._changing_files()
-                await self._rclone.bisync(
-                    self._profile.local_dir, self._profile.remote_dir,
-                    workdir=self._workdir,
-                    filters_file=os.path.join(self._workdir, BISYNC_FILTERS_FILE),
-                    recorder=recorder, rclone_args=self._transfer_args,
-                    backup_dirs=self._backup_dirs(), resync=resync,
-                    short_names=self.profile_id if short else None, exclude_patterns=link_excludes,
-                )
+                await run(100)
                 return True
             except RcloneAuthError as exc:
                 await self._two_way_failed(job_id, recorder, str(exc), attempt, event="auth_error")
@@ -443,8 +491,9 @@ class TwoWayMixin(PartialsMixin):
         bisync's own --max-delete is a percentage of each side's files,
         which cannot express "at most 50 files" on a large tree. OmniSync
         keeps its absolute limit instead (the profile's --max-delete, else
-        OMNISYNC_MAX_DELETE) and applies it to each side, BEFORE the run:
-        a dry run in a copy of the workdir counts the deletions, and a run
+        OMNISYNC_MAX_DELETE) and applies it to each side, BEFORE anything
+        changes: once bisync's guard aborted a run (_bisync_with_retries), a
+        dry run in a copy of the workdir counts the deletions, and a run
         that would delete more on one side does not start at all. The dry
         run is skipped when no side's last listing holds more files than
         the limit. ``short``: as bisync is run (the dry run must find the

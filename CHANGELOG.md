@@ -32,6 +32,17 @@ release notes.
 - **An ended sign-in is tried once an hour**, not at every interval, so it no
   longer fills the job history, the log and your notifications.
 
+- **Two-way syncs of large cloud folders are much faster.** OmniSync listed
+  the whole cloud folder twice per sync, one request per folder. It now lists
+  it once and asks for many folders per request (`--fast-list`; set
+  `--fast-list=false` in a profile's rclone flags to turn that off). The
+  delete limit is still checked before anything changes; only a sync with
+  many deletions lists the folder again to count them. Pushes, pulls and
+  comparisons use `--fast-list` too.
+- **A download no longer starts a second sync.** The file watcher took the
+  files a two-way sync had just written for local changes and synced the whole
+  folder again. It also ignores files that the profile's filters exclude.
+
 ### Security
 
 - **Next.js 16.4.5, certifi 2026.10.18 and rclone 1.76.1.** These fix

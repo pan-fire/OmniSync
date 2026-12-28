@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from backend.services.rclone.common import MAX_RECORDED_CHANGES
@@ -270,6 +271,8 @@ class BisyncRecorder(ChangeRecorder):
     resync_needed: bool = False
     too_many_deletes: bool = False
     critical: str | None = None
+    # Called when bisync's own checks passed and it starts to change files.
+    on_applying: Callable[[], None] | None = None
     # A run on short names (bisync_names.py): short root -> the real path,
     # so messages name the folders the user knows.
     real_roots: dict[str, str] = field(default_factory=dict)
@@ -307,6 +310,9 @@ class BisyncRecorder(ChangeRecorder):
         if msg.startswith("Bisync critical error: "):
             self.critical = self.real_paths(msg.removeprefix("Bisync critical error: ").strip())
         text = msg.strip()
+        if text == "Applying changes" and self.on_applying is not None:
+            self.on_applying()
+            return
         if match := _BISYNC_PHASE_RE.match(text):
             self.side = BISYNC_SIDES[match.group(1)]
             return
@@ -330,6 +336,12 @@ class BisyncRecorder(ChangeRecorder):
             msg = _DRY_RUN_AS[skipped]
             entry = {**entry, "level": "info"}
         self._feed_entry(entry, msg)
+
+    def forget_delete_abort(self) -> None:
+        """After bisync's delete guard ended a run before it changed anything: ready for the next run."""
+        self.too_many_deletes = False
+        self.critical = None
+        self.other_lines.clear()
 
     def failure_text(self) -> str:
         text = self.real_paths(super().failure_text())

@@ -93,6 +93,9 @@ class EngineBase:
         self._held = False
         # Local changes the watcher saw while paused (not pushed then).
         self._paused_edits = 0
+        # The paths the watcher saw change since the last debounced sync took
+        # them; None when a change is known only as "something changed".
+        self._watched: set[str] | None = set()
         # The running operation was started by the watcher or the scheduler.
         self._automatic_run = False
         # Automatic runs held back by the sync window: "push", "pull", "two_way".
@@ -119,6 +122,8 @@ class EngineBase:
         # runs.py
         def _job_recorded(self, job_id: int) -> None: ...
         def _changing_files(self) -> None: ...
+        async def _unsynced(self, paths: set[str]) -> bool: ...
+        def _workdir_files(self, pattern: str) -> list[str]: ...
         @overload
         async def _exclusive(self, operation: Callable[[], Awaitable[T]], automatic: Literal[False] = False,
                              defer_as: None = None) -> T: ...

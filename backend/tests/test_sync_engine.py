@@ -132,7 +132,7 @@ def _watched_engine(debounce_seconds: int, sync_mode: str = "mirror") -> tuple[S
         started.append("push")
         return 1
 
-    async def two_way_sync(automatic: bool = False) -> int:
+    async def two_way_sync(automatic: bool = False, watched: set[str] | None = None) -> int:
         started.append("two_way")
         return 1
 

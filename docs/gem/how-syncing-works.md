@@ -228,11 +228,11 @@ OmniSync checks before every sync, in both modes, and keeps what it replaces:
   (`-1` means no limit). The limit is per sync: retries share it. The confirmation dialogs show the profile's real
   limit. What a push or pull deleted before the stop is in the trash. A
   two-way sync applies the limit to each side, and before it changes
-  anything: a dry run counts the deletions, and a sync that would delete
-  more files on one side does not start at all and pauses the profile
-  (`rclone bisync --max-delete` itself counts a percentage of all files,
-  which cannot express an absolute limit, so OmniSync checks the count
-  itself).
+  anything: a sync that would delete more files on one side stops there
+  and pauses the profile. (`rclone bisync --max-delete` counts a percentage
+  of all files and folders, so OmniSync gives it one that is never above
+  the limit. If that stops a sync, a dry run counts the deletions, and the
+  sync goes ahead only when they are within the limit.)
 - **Fails closed at startup** (see **Startup check** under
   [Sync modes and when they run](#sync-modes-and-when-they-run)): a startup
   check that cannot compare pauses automatic syncing.

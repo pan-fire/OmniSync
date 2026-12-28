@@ -24,7 +24,7 @@ from backend.services.rclone.common import (
 )
 from backend.services.rclone.errors import classify_failure
 from backend.services.rclone.recorder import BisyncRecorder, ChangeRecorder
-from backend.services.rclone.process import RcloneBase, RcloneResult, json_log_args, without_flag
+from backend.services.rclone.process import RcloneBase, RcloneResult, json_log_args, with_fast_list, without_flag
 
 
 class SyncMixin(RcloneBase):
@@ -80,7 +80,7 @@ class SyncMixin(RcloneBase):
             args.extend(["--max-delete", str(max_delete)])
         logger.info("Starting %s sync: %s -> %s", direction.value, source, dest)
         return await self._run_logged(args, recorder if recorder is not None else ChangeRecorder(max_rows=0),
-                                      rclone_filter=rclone_filter, rclone_args=rclone_args,
+                                      rclone_filter=rclone_filter, rclone_args=with_fast_list(rclone_args),
                                       positional=[source, dest])
 
     async def bisync(
@@ -90,6 +90,7 @@ class SyncMixin(RcloneBase):
         backup_dirs: tuple[str, str] | None = None,
         resync: bool = False, dry_run: bool = False, check_access: bool = True,
         short_names: int | None = None, exclude_patterns: list[str] | None = None,
+        max_delete_percent: int = 100,
     ) -> RcloneResult:
         """Run ``rclone bisync local remote`` (Path1 is always the local folder).
 
@@ -131,10 +132,12 @@ class SyncMixin(RcloneBase):
           which bisync accepts only because the filters exclude it
           (otherwise: "destination and parameter to --backup-dir mustn't
           overlap").
-        - ``--max-delete 100``: bisync's own delete guard counts a
-          PERCENTAGE of each side's files (default 50); OmniSync applies its
-          absolute limit before the run instead (see SyncEngine), so the
-          profile's --max-delete is not passed on.
+        - ``--max-delete <max_delete_percent>``: bisync's own delete guard
+          counts a PERCENTAGE of each side's listed files and folders
+          (default 50) and aborts before it changes anything. The profile's
+          absolute --max-delete is not passed on: the engine gives a
+          percentage that is never above it, and counts exactly when bisync
+          aborts (TwoWayMixin._bisync_with_retries). 100 turns it off.
         - ``--resync --resync-mode newer``: the first run and every explicit
           resync: copies both ways, the newer version wins where a file
           differs (the older one goes to the trash), nothing is deleted.
@@ -147,7 +150,7 @@ class SyncMixin(RcloneBase):
         remote_name = remote.split(":")[0] if ":" in remote else ""
         if remote_name:
             await self._ensure_fresh_token(remote_name)
-        profile_args = without_flag(rclone_args or [], "--max-delete")
+        profile_args = with_fast_list(without_flag(rclone_args or [], "--max-delete"))
         paths = (local, remote)
         if short_names is not None:
             paths = short_bisync_roots(short_names, local, remote)
@@ -164,7 +167,7 @@ class SyncMixin(RcloneBase):
             "--conflict-loser", "num",
             "--conflict-suffix", "local-conflict,remote-conflict",
             "--suffix-keep-extension",
-            "--max-delete", "100",
+            "--max-delete", str(max_delete_percent),
             "--color", "NEVER",
         ]
         if check_access:
