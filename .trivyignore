@@ -1,6 +1,12 @@
 # Image scan findings OmniSync accepts for now, each with a reason and an
 # expiry date (exp:); an expired entry fails the scan again.
 #
-# None at present. rclone 1.75.2 (2026-10-09) brought the patched gRPC
+# rclone 1.75.2 (2026-10-09) brought the patched gRPC
 # (CVE-2026-84445), Go 1.26.9 and golang.org/x/net 0.60.0, so the entry
 # accepted for rclone 1.75.1 is gone.
+#
+# rclone 1.76.1 (the newest release) is built with golang.org/x/net 0.62.0;
+# the fix is in 0.64.0. A denial of service through over-long DNS labels in
+# the HTTP client: rclone only talks to the remotes the user set up. Remove
+# this once a newer rclone release is pinned in the Dockerfile.
+CVE-2026-97044 exp:2027-01-27
